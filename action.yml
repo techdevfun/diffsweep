@@ -1,0 +1,87 @@
+name: "diffsweep"
+description: "Simulate what an AI desktop diff pipeline would sweep out of the working tree: sensitive untracked filenames, sweep size against the 1 MiB cap, missing .gitignore lines. Fails on EXPOSED, and on REVIEW unless fail-on says otherwise."
+author: "TECHDEV"
+branding:
+  icon: "shield"
+  color: "orange"
+inputs:
+  path:
+    description: "Git working tree to check, relative to the workspace (or absolute)"
+    required: false
+    default: "."
+  fail-on:
+    description: "Lowest verdict that fails the step: review (default), exposed, or never"
+    required: false
+    default: "review"
+  skip-optout:
+    description: "Skip the opt-out config evidence check (default true in CI, where no desktop client exists)"
+    required: false
+    default: "true"
+  policy:
+    description: "Policy file path, relative to the workspace"
+    required: false
+    default: ""
+  baseline:
+    description: "Baseline receipt JSON path, relative to the workspace; only new findings fail"
+    required: false
+    default: ""
+outputs:
+  verdict:
+    description: "Overall verdict: EXPOSED, REVIEW or CLEAR"
+    value: ${{ steps.check.outputs.verdict }}
+  findings:
+    description: "Number of findings behind the verdict"
+    value: ${{ steps.check.outputs.findings }}
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Node
+      uses: actions/setup-node@v4
+      with:
+        node-version: "20"
+    - name: Build diffsweep from the action checkout if needed
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: |
+        if [ ! -f dist/cli.js ]; then
+          if [ -f package-lock.json ]; then
+            npm ci --ignore-scripts --no-audit --no-fund
+          else
+            npm install --ignore-scripts --no-audit --no-fund
+          fi
+          npm run build
+        fi
+    - name: Simulate the diff sweep
+      id: check
+      shell: bash
+      env:
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_SKIP_OPTOUT: ${{ inputs.skip-optout }}
+        INPUT_POLICY: ${{ inputs.policy }}
+        INPUT_BASELINE: ${{ inputs.baseline }}
+      run: |
+        case "$INPUT_PATH" in
+          /*) target="$INPUT_PATH" ;;
+          *) target="$GITHUB_WORKSPACE/$INPUT_PATH" ;;
+        esac
+        args=()
+        if [ "$INPUT_SKIP_OPTOUT" = "true" ]; then args+=(--skip-optout); fi
+        if [ -n "$INPUT_POLICY" ]; then args+=(--policy "$GITHUB_WORKSPACE/$INPUT_POLICY"); fi
+        if [ -n "$INPUT_BASELINE" ]; then args+=(--baseline "$GITHUB_WORKSPACE/$INPUT_BASELINE"); fi
+        set +e
+        node "$GITHUB_ACTION_PATH/dist/cli.js" check "$target" "${args[@]}" --json > "$RUNNER_TEMP/diffsweep-receipt.json"
+        code=$?
+        set -e
+        read -r verdict findings <<EOF2
+        $(node -e 'const fs=require("fs");try{const r=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));console.log(r.verdict,r.counts.findings)}catch{console.log("ERROR 0")}' "$RUNNER_TEMP/diffsweep-receipt.json")
+        EOF2
+        echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
+        echo "findings=$findings" >> "$GITHUB_OUTPUT"
+        node "$GITHUB_ACTION_PATH/dist/cli.js" check "$target" "${args[@]}" || true
+        echo "diffsweep verdict: $verdict ($findings findings)" >> "$GITHUB_STEP_SUMMARY"
+        case "$INPUT_FAIL_ON" in
+          never) exit 0 ;;
+          exposed) if [ "$code" -ge 2 ]; then exit "$code"; else exit 0; fi ;;
+          *) exit "$code" ;;
+        esac

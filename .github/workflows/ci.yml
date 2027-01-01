@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["20", "22"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build
+      - run: npm test
+      - run: npm run preflight
+      - name: Replay smoke (EXPOSED, protected CLEAR, clean CLEAR, no-evidence REVIEW)
+        run: node dist/cli.js replay
+      - name: Examples smoke (exposed EXPOSED, clean CLEAR)
+        run: bash examples/run.sh
+
+  action-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build a clean fixture repo and an exposed one
+        run: |
+          for name in clean exposed; do
+            mkdir -p "$RUNNER_TEMP/$name"
+            git -C "$RUNNER_TEMP/$name" init -q -b main
+            git -C "$RUNNER_TEMP/$name" config user.email "ci@example.invalid"
+            git -C "$RUNNER_TEMP/$name" config user.name "diffsweep CI"
+            echo "console.log('hi');" > "$RUNNER_TEMP/$name/app.js"
+            git -C "$RUNNER_TEMP/$name" add -A
+            git -C "$RUNNER_TEMP/$name" commit -q -m init
+          done
+          echo "EXAMPLE_ONLY_NOT_A_REAL_SECRET=placeholder" > "$RUNNER_TEMP/exposed/.env.local"
+      - name: Action on the clean fixture (expect CLEAR)
+        id: clean
+        uses: ./
+        with:
+          path: ${{ runner.temp }}/clean
+      - name: Assert CLEAR output
+        run: test "${{ steps.clean.outputs.verdict }}" = "CLEAR"
+      - name: Action on the exposed fixture (expect EXPOSED and a failing step)
+        id: exposed
+        continue-on-error: true
+        uses: ./
+        with:
+          path: ${{ runner.temp }}/exposed
+      - name: Assert EXPOSED output and failing step
+        run: |
+          test "${{ steps.exposed.outcome }}" = "failure"
+          test "${{ steps.exposed.outputs.verdict }}" = "EXPOSED"

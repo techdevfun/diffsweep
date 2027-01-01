@@ -1,0 +1,52 @@
+$ node dist/cli.js replay
+== replay case 1: untracked .env.local, .gitignore has no env line ==
+diffsweep 0.1.0 - pre-egress diff sweep simulation
+repo: /tmp/replay/exposed
+sweep: 2 files (1 tracked changed, 1 untracked), 62 bytes (62 B) of 1048576 byte cap - headroom 1048514 bytes
+
+untracked and sensitive entries:
+  .env.local  untracked               43 B  SENSITIVE:env-file
+
+findings:
+  [DS001] EXPOSED .env.local: untracked environment file, usually holds API keys and passwords (env-file) is not covered by .gitignore and would be swept into the diff payload
+
+suggested .gitignore lines (advice only, diffsweep never edits .gitignore):
+  !.env.example
+  .env
+  .env.*
+
+verdict: EXPOSED (exit 2)
+== replay case 2: same tree, .gitignore now covers .env.* ==
+diffsweep 0.1.0 - pre-egress diff sweep simulation
+repo: /tmp/replay/exposed
+sweep: 2 files (2 tracked changed, 0 untracked), 59 bytes (59 B) of 1048576 byte cap - headroom 1048517 bytes
+
+sensitive names protected by .gitignore (not swept):
+  .env.local  (env-file, protected by .gitignore:3:.env.*)
+
+verdict: CLEAR (exit 0)
+== replay case 3: clean repo, opt-out evidence present ==
+diffsweep 0.1.0 - pre-egress diff sweep simulation
+repo: /tmp/replay/clean
+sweep: 0 files (0 tracked changed, 0 untracked), 0 bytes (0 B) of 1048576 byte cap - headroom 1048576 bytes
+
+opt-out evidence: /tmp/replay/home/.codex/config.toml [analytics] state=disabled
+telemetry env names set: (none of the known names)
+
+verdict: CLEAR (exit 0)
+== replay case 4: clean repo, no opt-out evidence ==
+diffsweep 0.1.0 - pre-egress diff sweep simulation
+repo: /tmp/replay/clean
+sweep: 0 files (0 tracked changed, 0 untracked), 0 bytes (0 B) of 1048576 byte cap - headroom 1048576 bytes
+
+opt-out evidence: /tmp/replay/empty-home/.codex/config.toml [analytics] state=missing-file
+telemetry env names set: (none of the known names)
+
+findings:
+  [DS003] REVIEW: no opt-out evidence: [analytics] enabled = false not found in /tmp/replay/empty-home/.codex/config.toml (state: missing-file). A toggle you cannot point to is a claim, not a control
+
+verdict: REVIEW (exit 1)
+replay exposed-env-local: expected EXPOSED, got EXPOSED (exit 2) OK
+replay protected-by-gitignore: expected CLEAR, got CLEAR (exit 0) OK
+replay clean-with-optout: expected CLEAR, got CLEAR (exit 0) OK
+replay clean-no-optout-evidence: expected REVIEW, got REVIEW (exit 1) OK
