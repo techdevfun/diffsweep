@@ -24,7 +24,11 @@ export function renderText(receipt: Receipt, fullInventory: boolean): string {
     const width = Math.min(64, Math.max(...shown.map((e) => e.path.length), 4));
     for (const e of shown) {
       const flags = [
-        e.sensitive ? `SENSITIVE:${e.sensitive.rule}` : "",
+        e.sensitive
+          ? e.sensitive.level === "info"
+            ? `INFO:${e.sensitive.rule}`
+            : `SENSITIVE:${e.sensitive.rule}`
+          : "",
         e.symlink ? "symlink(not followed)" : "",
         e.inSweep ? "" : "not-in-sweep",
       ]
@@ -96,6 +100,7 @@ const SARIF_RULES = [
   { id: "DS004", name: "PolicyEntryExpired", short: "Policy allowlist entry expired and no longer suppresses" },
   { id: "DS005", name: "InventoryTruncated", short: "Inventory truncated at the entry cap" },
   { id: "DS006", name: "TrackedSensitiveName", short: "Tracked file with a sensitive name is already committed" },
+  { id: "DS007", name: "KnownToolConfigInSweep", short: "Known tool config path in the sweep, informational only" },
 ];
 
 export function renderSarif(receipt: Receipt): string {

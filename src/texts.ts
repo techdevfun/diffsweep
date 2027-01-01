@@ -15,6 +15,14 @@ export function explainText(topic: string | undefined): string {
   ssh-dir              anything under a .ssh/ directory
   terraform-state      *.tfstate, *.tfstate.*, *.tfvars
   secret-named         filename contains secret/token/password as a word part
+  known-tool-config    .mcp.json, supabase/config.toml (INFO only, see below)
+
+Split severity: known-tool-config paths exist to be committed and are
+usually clean, so a name match is an INFO finding (DS007) that never
+changes the verdict or exit code, one notch below .env. Escalation to
+.env severity belongs to a content scanner that finds a live-looking
+token in the file; diffsweep never reads contents, so it names the
+path and leaves that call to the scanner.
 
 Example, sample, template and .dist variants are treated as shareable
 and are not flagged. A name match is not proof a file holds a live
@@ -152,7 +160,7 @@ export function initActionText(): string {
   return `Add this step to a workflow to gate pull requests on new sweep exposure:
 
   - uses: actions/checkout@v4
-  - uses: techdevfun/diffsweep@v0.1.0
+  - uses: techdevfun/diffsweep@v0.1.1
     with:
       path: .
       fail-on: review

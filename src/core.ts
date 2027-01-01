@@ -9,7 +9,7 @@
 // deliberately not a secret scanner: content scanners such as gitleaks
 // or trufflehog answer a different question.
 
-export const VERSION = "0.1.0";
+export const VERSION = "0.1.1";
 export const CAP_BYTES = 1048576; // 1 MiB, the reported per-turn diff cap
 export const DEFAULT_MAX_ENTRIES = 5000;
 
@@ -39,6 +39,13 @@ export interface SweepEntry {
 export interface SensitiveMatch {
   rule: string;
   reason: string;
+  /**
+   * "exposed" names drive the EXPOSED verdict. "info" names are known
+   * tool config paths that are usually committed clean: they are named
+   * in findings but never change the verdict or exit code. Whether one
+   * holds a live token is a content question for a secret scanner.
+   */
+  level: "exposed" | "info";
 }
 
 export interface Finding {
@@ -57,6 +64,7 @@ export interface Finding {
 interface NameRule {
   rule: string;
   reason: string;
+  level?: "exposed" | "info";
   test: (base: string, fullPath: string) => boolean;
 }
 
@@ -111,6 +119,16 @@ const NAME_RULES: NameRule[] = [
     test: (b) => /\.tfstate(\..*)?$/i.test(b) || /\.tfvars$/i.test(b),
   },
   {
+    rule: "known-tool-config",
+    reason: "known tool config path, usually committed clean but can carry a live token",
+    level: "info",
+    // Split severity: these paths exist to be committed, so a name
+    // match alone is informational, one notch below .env. Escalation
+    // to .env severity belongs to a content scanner that finds a
+    // live-looking token; diffsweep never reads contents.
+    test: (b, p) => b === ".mcp.json" || /(^|\/)supabase\/config\.toml$/.test(p),
+  },
+  {
     rule: "secret-named",
     reason: "filename says secret or token",
     // Config-shaped names only: tokens.ts and secrets.js are code that
@@ -134,7 +152,7 @@ export function classifyPath(relPath: string): SensitiveMatch | null {
   if (/\.pub$/i.test(base)) return null;
   for (const rule of NAME_RULES) {
     if (rule.test(base, normalized)) {
-      return { rule: rule.rule, reason: rule.reason };
+      return { rule: rule.rule, reason: rule.reason, level: rule.level ?? "exposed" };
     }
   }
   return null;

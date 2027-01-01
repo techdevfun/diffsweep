@@ -62,6 +62,7 @@ export interface Receipt {
     untracked: number;
     trackedChanged: number;
     sensitiveInSweep: number;
+    knownConfigInSweep: number;
     ignoredSensitive: number;
     trackedSensitive: number;
     findings: number;
@@ -243,7 +244,9 @@ export function scanRepo(options: ScanOptions): Receipt {
   // Dependency trees are not the user's secrets; node_modules paths
   // are excluded from the protected list entirely.
   const allIgnoredSensitive = ignoredPaths.filter(
-    (p) => !p.split("/").includes("node_modules") && classifyPath(p) !== null,
+    (p) =>
+      !p.split("/").includes("node_modules") &&
+      classifyPath(p)?.level === "exposed",
   );
   // Cap the named list; the count stays exact. A node_modules tree can
   // hold hundreds of token-named files and none of them is the story.
@@ -261,7 +264,7 @@ export function scanRepo(options: ScanOptions): Receipt {
   const trackedRaw = git(repoRoot, ["ls-files", "-z"]);
   const trackedPaths = trackedRaw.split("\0").filter((s) => s.length > 0);
   const trackedSensitive = trackedPaths
-    .filter((p) => classifyPath(p) !== null)
+    .filter((p) => classifyPath(p)?.level === "exposed")
     .slice(0, maxEntries)
     .map((p) => ({ path: p, rule: classifyPath(p)?.rule ?? "unknown" }));
 
@@ -274,6 +277,15 @@ export function scanRepo(options: ScanOptions): Receipt {
 
   for (const entry of sweepEntries) {
     if (!entry.sensitive) continue;
+    if (entry.sensitive.level === "info") {
+      findings.push({
+        id: "DS007",
+        severity: "info",
+        path: entry.path,
+        message: `${entry.category} ${entry.sensitive.reason} (${entry.sensitive.rule}) would be swept into the diff payload; informational only, verdict unchanged - a content scanner decides whether it holds a live token`,
+      });
+      continue;
+    }
     const finding: Finding = {
       id: "DS001",
       severity: "exposed",
@@ -393,7 +405,8 @@ export function scanRepo(options: ScanOptions): Receipt {
       sweepEntries: sweepEntries.length,
       untracked: sweepEntries.filter((e) => e.category === "untracked").length,
       trackedChanged: sweepEntries.filter((e) => e.category !== "untracked").length,
-      sensitiveInSweep: sweepEntries.filter((e) => e.sensitive).length,
+      sensitiveInSweep: sweepEntries.filter((e) => e.sensitive?.level === "exposed").length,
+      knownConfigInSweep: sweepEntries.filter((e) => e.sensitive?.level === "info").length,
       ignoredSensitive: allIgnoredSensitive.length,
       trackedSensitive: trackedSensitive.length,
       findings: findings.length,

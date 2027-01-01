@@ -57,6 +57,17 @@ test("classifier flags terraform state and secret-named files", () => {
   assert.equal(classifyPath("api_token.txt").rule, "secret-named");
 });
 
+test("classifier names known tool config paths at info level", () => {
+  assert.equal(classifyPath(".mcp.json").rule, "known-tool-config");
+  assert.equal(classifyPath(".mcp.json").level, "info");
+  assert.equal(classifyPath("supabase/config.toml").rule, "known-tool-config");
+  assert.equal(classifyPath("apps/web/supabase/config.toml").level, "info");
+  assert.equal(classifyPath(".env").level, "exposed");
+  assert.equal(classifyPath("config.toml"), null);
+  assert.equal(classifyPath("other/config.toml"), null);
+  assert.equal(classifyPath(".mcp.json.example"), null);
+});
+
 test("classifier leaves ordinary source files alone", () => {
   assert.equal(classifyPath("src/index.ts"), null);
   assert.equal(classifyPath("README.md"), null);
@@ -198,6 +209,7 @@ test("verdict: exposed beats review, suppressed and known do not count", () => {
   assert.equal(verdictFromFindings([f("review"), f("exposed")]), "EXPOSED");
   assert.equal(verdictFromFindings([f("exposed", { suppressedBy: "p" })]), "CLEAR");
   assert.equal(verdictFromFindings([f("exposed", { knownFromBaseline: true })]), "CLEAR");
+  assert.equal(verdictFromFindings([f("info")]), "CLEAR");
   assert.equal(exitCodeFor("EXPOSED"), 2);
   assert.equal(exitCodeFor("REVIEW"), 1);
   assert.equal(exitCodeFor("CLEAR"), 0);

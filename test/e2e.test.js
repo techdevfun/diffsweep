@@ -97,6 +97,34 @@ test("tracked sensitive name is REVIEW even when unmodified", (t) => {
   assert.match(res.stdout, /DS006/);
 });
 
+test("known tool config in sweep is INFO, verdict stays CLEAR", (t) => {
+  const { dir, git } = tmpRepo(t);
+  fs.writeFileSync(path.join(dir, "app.js"), "1\n");
+  commitAll(git);
+  fs.writeFileSync(path.join(dir, ".mcp.json"), "{}\n");
+  fs.mkdirSync(path.join(dir, "supabase"));
+  fs.writeFileSync(path.join(dir, "supabase", "config.toml"), "# clean\n");
+  const res = run(["check", dir, "--skip-optout", "--json"]);
+  assert.equal(res.code, 0, res.stdout);
+  const receipt = JSON.parse(res.stdout);
+  assert.equal(receipt.verdict, "CLEAR");
+  assert.equal(receipt.counts.sensitiveInSweep, 0);
+  assert.equal(receipt.counts.knownConfigInSweep, 2);
+  assert.equal(receipt.findings.filter((f) => f.id === "DS007" && f.severity === "info").length, 2);
+  assert.deepEqual(receipt.suggestions, []);
+});
+
+test("tracked known tool config is not a REVIEW finding", (t) => {
+  const { dir, git } = tmpRepo(t);
+  fs.writeFileSync(path.join(dir, ".mcp.json"), "{}\n");
+  fs.mkdirSync(path.join(dir, "supabase"));
+  fs.writeFileSync(path.join(dir, "supabase", "config.toml"), "# clean\n");
+  commitAll(git);
+  const res = run(["check", dir, "--skip-optout"]);
+  assert.equal(res.code, 0, res.stdout);
+  assert.doesNotMatch(res.stdout, /DS006/);
+});
+
 test("symlink is inventoried by link size, never followed", (t) => {
   const { dir, git } = tmpRepo(t);
   fs.writeFileSync(path.join(dir, "app.js"), "1\n");

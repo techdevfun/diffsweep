@@ -10,6 +10,7 @@ In December 2026, a desktop AI client was reported uploading up to 1 MiB of plai
 
 - **Sweep set**: tracked files with staged or unstaged changes plus untracked files not covered by `.gitignore` (`git status --porcelain=v2 --untracked-files=all`), each with its size. Symlinks are inventoried by link size, never followed. Deleted paths carry no content and are excluded from the sweep.
 - **Sensitive filenames** in the sweep: `.env*`, private keys (`*.pem`, `id_rsa*`, ...), `credentials*`, `.npmrc`, `.aws/credentials`, anything under `.ssh/`, `*.tfstate`, and more. Example/sample/template variants are treated as shareable. Run `diffsweep explain names` for the full rule list.
+- **Known tool config paths** (`.mcp.json`, `supabase/config.toml`) get split severity: they exist to be committed and are usually clean, so a name match is an INFO finding (DS007) that never changes the verdict or exit code, one notch below `.env`. A content scanner escalates only when it finds a live-looking token; diffsweep never reads contents.
 - **Payload cap**: total sweep bytes against 1,048,576 (1 MiB). Over the cap is a REVIEW: which files fit is decided by the client, not by you.
 - **.gitignore gaps**: suggested lines for every sensitive untracked file, and for ignored sensitive files, the exact rule that protects them (`git check-ignore`). Suggestions are advice; diffsweep never edits your `.gitignore`.
 - **Opt-out evidence**: whether `[analytics] enabled = false` is actually present in `~/.codex/config.toml`, plus which known telemetry environment variable names are set. Names and states only, never values.
@@ -68,7 +69,7 @@ In CI there is no desktop client, so add `--skip-optout` there; the Action below
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: techdevfun/diffsweep@v0.1.0
+- uses: techdevfun/diffsweep@v0.1.1
   with:
     path: .
     fail-on: review   # review (default) | exposed | never
