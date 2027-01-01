@@ -9,7 +9,7 @@
 // deliberately not a secret scanner: content scanners such as gitleaks
 // or trufflehog answer a different question.
 
-export const VERSION = "0.1.1";
+export const VERSION = "0.1.2";
 export const CAP_BYTES = 1048576; // 1 MiB, the reported per-turn diff cap
 export const DEFAULT_MAX_ENTRIES = 5000;
 
@@ -55,6 +55,13 @@ export interface Finding {
   message: string;
   suppressedBy?: string;
   knownFromBaseline?: boolean;
+  /**
+   * DS007 only: the known tool config is untracked, so it is at the
+   * decision point before first entering the repo. The text report
+   * surfaces it louder as a pre-commit warning; severity stays
+   * "info" and the verdict/exit code never change.
+   */
+  preCommit?: boolean;
 }
 
 // ---------------------------------------------------------------------

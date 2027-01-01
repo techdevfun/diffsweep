@@ -22,7 +22,11 @@ usually clean, so a name match is an INFO finding (DS007) that never
 changes the verdict or exit code, one notch below .env. Escalation to
 .env severity belongs to a content scanner that finds a live-looking
 token in the file; diffsweep never reads contents, so it names the
-path and leaves that call to the scanner.
+path and leaves that call to the scanner. Untracked is the decision
+point, the cheap moment before the file first enters the repo, so an
+untracked DS007 is surfaced louder as a pre-commit warning in the text
+report (preCommit: true in the JSON receipt); tracked-and-changed
+stays plain INFO. Neither changes the verdict or exit code.
 
 Example, sample, template and .dist variants are treated as shareable
 and are not flagged. A name match is not proof a file holds a live

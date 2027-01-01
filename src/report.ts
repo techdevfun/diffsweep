@@ -72,7 +72,9 @@ export function renderText(receipt: Receipt, fullInventory: boolean): string {
         ? `suppressed by policy "${f.suppressedBy}"`
         : f.knownFromBaseline
           ? "known from baseline"
-          : f.severity.toUpperCase();
+          : f.preCommit
+            ? "INFO (pre-commit)"
+            : f.severity.toUpperCase();
       lines.push(`  [${f.id}] ${tag}${f.path ? ` ${f.path}` : ""}: ${f.message}`);
     }
     lines.push("");

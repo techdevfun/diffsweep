@@ -278,11 +278,19 @@ export function scanRepo(options: ScanOptions): Receipt {
   for (const entry of sweepEntries) {
     if (!entry.sensitive) continue;
     if (entry.sensitive.level === "info") {
+      // Untracked is the decision point: the file is about to enter
+      // the repo for the first time, the cheap moment to check it.
+      // Tracked-and-changed already has history, so plain INFO stays
+      // honest there and escalation belongs to the content scanner.
+      const preCommit = entry.category === "untracked";
       findings.push({
         id: "DS007",
         severity: "info",
         path: entry.path,
-        message: `${entry.category} ${entry.sensitive.reason} (${entry.sensitive.rule}) would be swept into the diff payload; informational only, verdict unchanged - a content scanner decides whether it holds a live token`,
+        ...(preCommit ? { preCommit: true } : {}),
+        message: preCommit
+          ? `untracked ${entry.sensitive.reason} (${entry.sensitive.rule}) is at the decision point before it first enters the repo and would be swept into the diff payload; pre-commit warning, informational only, verdict unchanged - check it for a live token before committing, a content scanner decides`
+          : `${entry.category} ${entry.sensitive.reason} (${entry.sensitive.rule}) would be swept into the diff payload; informational only, verdict unchanged - a content scanner decides whether it holds a live token`,
       });
       continue;
     }

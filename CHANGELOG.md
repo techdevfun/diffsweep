@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.2 - 2027-01-02
+
+- Untracked DS007 findings are now surfaced louder as pre-commit
+  warnings: untracked is the decision point before a known tool
+  config first enters the repo, the cheap moment to check it for a
+  live token. Text report tag becomes `INFO (pre-commit)`, the JSON
+  receipt gains `preCommit: true`, and the message names the decision
+  point. Tracked-and-changed stays plain INFO. Severity, verdict,
+  exit code, SARIF output and .gitignore suggestions are unchanged.
+  Thanks to cekuu35 on dev.to for the untracked-vs-tracked axis.
+
 ## 0.1.1 - 2027-01-02
 
 - Split severity for known tool config paths: `.mcp.json` and

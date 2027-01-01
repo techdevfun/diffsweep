@@ -111,7 +111,13 @@ test("known tool config in sweep is INFO, verdict stays CLEAR", (t) => {
   assert.equal(receipt.counts.sensitiveInSweep, 0);
   assert.equal(receipt.counts.knownConfigInSweep, 2);
   assert.equal(receipt.findings.filter((f) => f.id === "DS007" && f.severity === "info").length, 2);
+  // Both are untracked: decision point, so pre-commit warnings.
+  assert.equal(receipt.findings.filter((f) => f.id === "DS007" && f.preCommit === true).length, 2);
+  assert.match(receipt.findings.find((f) => f.id === "DS007").message, /decision point/);
   assert.deepEqual(receipt.suggestions, []);
+  const text = run(["check", dir, "--skip-optout"]);
+  assert.equal(text.code, 0, text.stdout);
+  assert.match(text.stdout, /INFO \(pre-commit\)/);
 });
 
 test("tracked known tool config is not a REVIEW finding", (t) => {
@@ -123,6 +129,15 @@ test("tracked known tool config is not a REVIEW finding", (t) => {
   const res = run(["check", dir, "--skip-optout"]);
   assert.equal(res.code, 0, res.stdout);
   assert.doesNotMatch(res.stdout, /DS006/);
+  // Tracked-and-changed: plain INFO, no pre-commit warning.
+  fs.writeFileSync(path.join(dir, ".mcp.json"), "{\"changed\":true}\n");
+  const changed = run(["check", dir, "--skip-optout", "--json"]);
+  assert.equal(changed.code, 0, changed.stdout);
+  const receipt = JSON.parse(changed.stdout);
+  const ds007 = receipt.findings.filter((f) => f.id === "DS007");
+  assert.equal(ds007.length, 1);
+  assert.equal(ds007[0].preCommit, undefined);
+  assert.doesNotMatch(ds007[0].message, /decision point/);
 });
 
 test("symlink is inventoried by link size, never followed", (t) => {
