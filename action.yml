@@ -22,7 +22,7 @@ inputs:
     required: false
     default: ""
   baseline:
-    description: "Baseline receipt JSON path, relative to the workspace; only new findings fail"
+    description: "Optional baseline receipt JSON path, relative to the workspace; omit for the no-baseline default, set it only if you maintain one like a lockfile, then only new findings fail"
     required: false
     default: ""
 outputs:

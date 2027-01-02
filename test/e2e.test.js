@@ -284,6 +284,9 @@ test("explain and playbook render; unknown command exits 3", () => {
   assert.match(run(["explain"]).stdout, /baseline receipt is optional/);
   assert.match(run(["explain"]).stdout, /treat it like a lockfile/);
   assert.match(run(["playbook"]).stdout, /never refreshed silently/);
+  const readme = fs.readFileSync(path.join(root, "README.md"), "utf8");
+  assert.match(readme, /--baseline receipt\.json\s+# optional; only new findings fail/);
+  assert.match(readme, /# baseline: diffsweep-baseline\.json\s+# optional; omit for the no-baseline default/);
   assert.equal(run(["frobnicate"]).code, 3);
 });
 

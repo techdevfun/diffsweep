@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.5 - 2027-01-02
+
+- README examples now match the baseline-optional prose: the bare
+  check/receipt/SARIF commands come first with no baseline needed,
+  the `--baseline` example is labelled optional (only if you
+  maintain one like a lockfile), and the GitHub Action example
+  annotates the commented-out `baseline:` line as optional, to omit
+  for the no-baseline default. The Action input description says
+  the same. Documentation only: no behaviour change. Thanks to
+  cekuu35 on dev.to for reading the examples, not just the prose.
+
 ## 0.1.4 - 2027-01-02
 
 - Baseline guidance is now explicit in the README, `explain` model

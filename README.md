@@ -48,10 +48,12 @@ node dist/cli.js check ~/work/my-repo
 # Full inventory table (name and size only)
 node dist/cli.js inventory ~/work/my-repo
 
-# Machine-readable receipt, SARIF for code scanning, baseline for CI
+# Machine-readable receipt and SARIF for code scanning (no baseline needed)
 node dist/cli.js check . --json --out receipt.json
 node dist/cli.js check . --sarif > diffsweep.sarif
-node dist/cli.js check . --baseline receipt.json   # only new findings fail
+
+# Optional, only if you maintain a baseline like a lockfile:
+node dist/cli.js check . --baseline receipt.json   # optional; only new findings fail
 
 # Policy allowlist (expiry is mandatory; expired entries stop suppressing)
 node dist/cli.js init          # writes diffsweep.policy.json sample
@@ -76,7 +78,7 @@ In CI there is no desktop client, so add `--skip-optout` there; the Action below
     path: .
     fail-on: review   # review (default) | exposed | never
     # policy: diffsweep.policy.json
-    # baseline: diffsweep-baseline.json
+    # baseline: diffsweep-baseline.json   # optional; omit for the no-baseline default
 ```
 
 Outputs: `verdict` and `findings`. Note that a fresh CI checkout has no untracked files, so in CI the Action mostly gates tracked sensitive names and sweep size; the untracked-file check earns its keep on developer machines and self-hosted runners with dirty trees. That asymmetry is stated here rather than hidden.
