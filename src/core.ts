@@ -9,7 +9,7 @@
 // deliberately not a secret scanner: content scanners such as gitleaks
 // or trufflehog answer a different question.
 
-export const VERSION = "0.1.3";
+export const VERSION = "0.1.4";
 export const CAP_BYTES = 1048576; // 1 MiB, the reported per-turn diff cap
 export const DEFAULT_MAX_ENTRIES = 5000;
 

@@ -63,6 +63,8 @@ node dist/cli.js replay             # synthetic repos: EXPOSED -> protected -> C
 node dist/cli.js playbook           # first-hour steps after an EXPOSED verdict
 ```
 
+A baseline is optional. The default path needs no baseline to maintain: the diff itself is the receipt, and the variance check earns its keep at the commit boundary (untracked to tracked), not on a timer. Where a baseline does exist, treat it like a lockfile - committed, regenerated deliberately, reviewed as a diff - because an unreviewed baseline is how suppression becomes invisible.
+
 In CI there is no desktop client, so add `--skip-optout` there; the Action below does that by default.
 
 ## GitHub Action

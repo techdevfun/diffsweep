@@ -281,6 +281,9 @@ test("explain and playbook render; unknown command exits 3", () => {
   assert.match(run(["explain", "names"]).stdout, /env-file/);
   assert.match(run(["explain", "limits"]).stdout, /Simulation, not capture/);
   assert.match(run(["playbook"]).stdout, /Rotate first/);
+  assert.match(run(["explain"]).stdout, /baseline receipt is optional/);
+  assert.match(run(["explain"]).stdout, /treat it like a lockfile/);
+  assert.match(run(["playbook"]).stdout, /never refreshed silently/);
   assert.equal(run(["frobnicate"]).code, 3);
 });
 

@@ -1,6 +1,6 @@
 {
   "name": "diffsweep",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Simulate what an AI desktop client's diff pipeline would sweep out of your working tree before it leaves the machine: modified, staged and untracked-not-ignored files by name and size against a 1 MiB payload cap, sensitive filenames, missing .gitignore lines and opt-out config evidence. Never reads file contents. Offline, zero runtime dependencies, CLI, MCP server and GitHub Action.",
   "type": "module",
   "bin": {

@@ -95,8 +95,13 @@ diffsweep simulates that sweep before anything leaves the machine:
 Ignored sensitive files are listed with the .gitignore rule that
 protects them (git check-ignore). Missing .gitignore lines are
 suggested, never written. Policy allowlists need an expiry date.
-A baseline receipt suppresses findings you already know about, so CI
-only fails on new exposure.
+A baseline receipt is optional: the default path needs no baseline to
+maintain, because the diff itself is the receipt and the variance
+check earns its keep at the commit boundary (untracked to tracked),
+not on a timer. Where a baseline does exist, treat it like a lockfile:
+committed, regenerated deliberately, reviewed as a diff. An unreviewed
+baseline is how suppression becomes invisible. With one, known
+findings are suppressed so CI only fails on new exposure.
 
 Topics: diffsweep explain names | optout | limits
 `;
@@ -134,7 +139,9 @@ already swept your tree:
 4. Prevent the repeat
    - Put diffsweep in CI (the composite Action) and in a pre-push or
      scheduled local job for repos opened in desktop clients.
-   - Keep a baseline receipt so only new exposure fails the gate.
+   - A baseline is optional; if you keep one so only new exposure
+     fails the gate, treat it like a lockfile: committed, regenerated
+     deliberately, reviewed as a diff, never refreshed silently.
    - Policy allowlists must carry an expiry; review them when they lapse.
    - Run a content secret scanner (gitleaks, trufflehog) alongside:
      diffsweep sees names and sizes, scanners see contents.
