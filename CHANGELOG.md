@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.3 - 2027-01-02
+
+- The verdict summary line now repeats the pre-commit INFO count
+  (`INFO (pre-commit): N known tool config file(s) about to enter the
+  repo unreviewed`) so the decision-state fact survives a skim of the
+  text report, not only a full read of the findings. It stays labelled
+  INFO, never error-shaped; suppressed and baseline-known findings are
+  not counted, tracked-and-changed is not repeated. Severity, verdict,
+  exit code, JSON receipt and SARIF output are unchanged. Thanks to
+  cekuu35 on dev.to for the receipt-vs-summary split.
+
 ## 0.1.2 - 2027-01-02
 
 - Untracked DS007 findings are now surfaced louder as pre-commit

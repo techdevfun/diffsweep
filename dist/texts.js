@@ -24,8 +24,10 @@ token in the file; diffsweep never reads contents, so it names the
 path and leaves that call to the scanner. Untracked is the decision
 point, the cheap moment before the file first enters the repo, so an
 untracked DS007 is surfaced louder as a pre-commit warning in the text
-report (preCommit: true in the JSON receipt); tracked-and-changed
-stays plain INFO. Neither changes the verdict or exit code.
+report (preCommit: true in the JSON receipt), and the count is repeated
+on the verdict summary line so it survives a skim - still labelled INFO,
+never dressed up as an error; tracked-and-changed stays plain INFO and
+is not repeated. Neither changes the verdict or exit code.
 
 Example, sample, template and .dist variants are treated as shareable
 and are not flagged. A name match is not proof a file holds a live

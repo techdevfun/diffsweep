@@ -118,6 +118,11 @@ test("known tool config in sweep is INFO, verdict stays CLEAR", (t) => {
   const text = run(["check", dir, "--skip-optout"]);
   assert.equal(text.code, 0, text.stdout);
   assert.match(text.stdout, /INFO \(pre-commit\)/);
+  // Summary line repeats the count so it survives a skim, still INFO.
+  assert.match(
+    text.stdout,
+    /verdict: CLEAR \(exit 0\) - INFO \(pre-commit\): 2 known tool config file\(s\) about to enter the repo unreviewed/,
+  );
 });
 
 test("tracked known tool config is not a REVIEW finding", (t) => {
@@ -138,6 +143,10 @@ test("tracked known tool config is not a REVIEW finding", (t) => {
   assert.equal(ds007.length, 1);
   assert.equal(ds007[0].preCommit, undefined);
   assert.doesNotMatch(ds007[0].message, /decision point/);
+  const changedText = run(["check", dir, "--skip-optout"]);
+  assert.equal(changedText.code, 0, changedText.stdout);
+  assert.match(changedText.stdout, /verdict: CLEAR \(exit 0\)\n/);
+  assert.doesNotMatch(changedText.stdout, /INFO \(pre-commit\):/);
 });
 
 test("symlink is inventoried by link size, never followed", (t) => {

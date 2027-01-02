@@ -72,7 +72,11 @@ export function renderText(receipt, fullInventory) {
     if (receipt.baseline) {
         lines.push(`baseline: ${receipt.baseline.newFindings} new findings, ${receipt.baseline.knownFindings} known from ${receipt.baseline.path}`);
     }
-    lines.push(`verdict: ${receipt.verdict} (exit ${receipt.exitCode})`);
+    const preCommitCount = receipt.findings.filter((f) => f.preCommit && !f.suppressedBy && !f.knownFromBaseline).length;
+    lines.push(`verdict: ${receipt.verdict} (exit ${receipt.exitCode})` +
+        (preCommitCount > 0
+            ? ` - INFO (pre-commit): ${preCommitCount} known tool config file(s) about to enter the repo unreviewed, see findings above`
+            : ""));
     return lines.join("\n") + "\n";
 }
 const SARIF_RULES = [
